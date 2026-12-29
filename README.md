@@ -19,7 +19,7 @@ controllers.
 |---|---|---|
 | Irrigation System | `IrrigationSystem` + linked `Valve` per zone | Always created. `Active` = system enable/disable; disabling also stops any in-progress run. Each valve's `SetDuration` persists across restarts. |
 | Rain Delay | `Switch` | Optional. Turning on applies a configurable default delay (hours); synced instantly via MQTT if enabled. |
-| Program switches | `Switch` (momentary) per enabled program | Optional. Triggers the program, then auto-resets off ~1s later — there's no native "run this program" HomeKit action. |
+| Program switches | `Switch` (momentary) per program | Optional. Each switch follows its program by name, so names must be unique, and renaming a program creates a new switch after a restart. Triggers the program, then auto-resets off ~1s later — there's no native "run this program" HomeKit action. |
 | Sensors | `ContactSensor` per configured rain/soil sensor | Optional. Only created if the controller actually has `sn1`/`sn2` configured as Rain or Soil type. Flow sensors aren't exposed this way. |
 | Water Level | `HumiditySensor` | Optional. Shows the weather-adjusted watering percentage as a humidity reading. |
 

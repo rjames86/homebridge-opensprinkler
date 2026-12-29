@@ -50,6 +50,12 @@ see README.md for the full feature rationale.
 - **No MQTT event exists for system enable/disable or water-level outside a
   weather check** — `openSprinklerMqtt.ts`'s doc comment lists exactly which
   topics exist. Those two still need the REST poll fallback.
+- **Never unregister an accessory because a request failed.** HomeKit then
+  forgets its room and automations. `platform.ts` retries until the
+  controller answers and only removes stale accessories after that.
+- **A program's `pid` is just its position** and shifts when an earlier
+  program is deleted. Program switches are identified by name; the pid is
+  looked up again on every run.
 - **Testing over SSH**: if `homebridge -D` logs `EHOSTUNREACH` reaching the
   controller from Node, but `curl` to the same host from the same shell
   works fine, it's macOS's Local Network privacy permission — it has no

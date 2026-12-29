@@ -57,6 +57,10 @@ export interface ProgramSummary {
 }
 
 export function summarizePrograms(data: ProgramsData): ProgramSummary[] {
+  // An error reply ({"result":N}) must not read as "no programs".
+  if (!Array.isArray(data?.pd)) {
+    throw new Error('unexpected answer from the controller');
+  }
   return data.pd.map((raw, pid) => ({
     pid,
     name: raw[5] || `Program ${pid + 1}`,

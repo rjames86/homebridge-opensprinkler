@@ -3,10 +3,13 @@ import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge
 import type { OpenSprinklerClient } from '../openSprinklerClient.js';
 import type { OpenSprinklerMqtt } from '../openSprinklerMqtt.js';
 import type { OpenSprinklerPlatform } from '../platform.js';
+import { summarizePrograms } from '../types.js';
 
 export interface ProgramSwitchDeviceContext {
   controllerId: string;
+  /** Position at discovery time — may be outdated, see currentPid(). */
   pid: number;
+  /** What actually identifies the program. */
   name: string;
 }
 
@@ -47,6 +50,21 @@ export class ProgramSwitchAccessory {
     });
   }
 
+  /**
+   * Programs are addressed by position, which shifts when an earlier one is
+   * deleted. Look it up by name on every run, and rather run nothing than
+   * water the wrong zones.
+   */
+  private async currentPid(name: string): Promise<number> {
+    const matches = summarizePrograms(await this.client.getPrograms()).filter((program) => program.name === name);
+    if (matches.length !== 1) {
+      throw new Error(matches.length === 0
+        ? 'the controller has no program with this name. Restart Homebridge to update the switches'
+        : 'the controller has several programs with this name');
+    }
+    return matches[0].pid;
+  }
+
   private async setOn(value: CharacteristicValue): Promise<void> {
     const device = this.accessory.context.device as ProgramSwitchDeviceContext;
     if (!value) {
@@ -55,9 +73,9 @@ export class ProgramSwitchAccessory {
       return;
     }
     try {
-      await this.client.runProgram(device.pid);
+      await this.client.runProgram(await this.currentPid(device.name));
     } catch (err) {
-      this.platform.log.warn('Failed to run program %s (%d): %s', device.name, device.pid, (err as Error).message);
+      this.platform.log.warn('Failed to run program %s: %s', device.name, (err as Error).message);
       throw err;
     } finally {
       setTimeout(() => this.service.updateCharacteristic(this.platform.Characteristic.On, false), AUTO_OFF_DELAY_MS);
